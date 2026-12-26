@@ -5,6 +5,7 @@ import { cartRouter } from './cart/cart.routes.js';
 import { handleError, handleUnknownRoute } from './http/error-handler.js';
 import { guestSession } from './http/guest-session.js';
 import { serveClient } from './http/serve-client.js';
+import { ordersRouter } from './orders/orders.routes.js';
 import { productsRouter } from './products/products.routes.js';
 
 export function createApp() {
@@ -19,9 +20,12 @@ export function createApp() {
 
   app.get('/api/health', (req, res) => res.json({ status: 'ok' }));
 
+  // Runs for every API call, not only for orders. A guest then has an id before checkout,
+  // and a repeated order request is recognised as coming from the same guest.
   app.use('/api', express.json(), cookieParser(), guestSession);
   app.use('/api/products', productsRouter);
   app.use('/api/cart', cartRouter);
+  app.use('/api/orders', ordersRouter);
   app.use('/api', handleUnknownRoute);
 
   app.use(serveClient());

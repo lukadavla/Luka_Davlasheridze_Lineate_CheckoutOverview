@@ -1,0 +1,37 @@
+.stepper {
+  display: flex;
+  width: max-content;
+  border: var(--line) solid var(--ink);
+  border-radius: var(--radius);
+}
+
+.stepper button,
+.stepper input {
+  width: 2.75rem;
+  height: 2.625rem;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-size: 1.125rem;
+  text-align: center;
+}
+
+.stepper button {
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.stepper button:hover:not(:disabled) {
+  background: var(--blue-tint);
+}
+
+.stepper button:disabled {
+  color: var(--disabled);
+  cursor: not-allowed;
+}
+
+.stepper input {
+  border-inline: 1px solid var(--rule);
+  font-family: var(--font-typed);
+  font-weight: 700;
+}

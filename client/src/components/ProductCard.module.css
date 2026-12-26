@@ -1,0 +1,59 @@
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.picture {
+  background: var(--blue-tint);
+}
+
+.picture img {
+  width: 100%;
+  height: auto;
+}
+
+.title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.1rem 1rem;
+  margin-top: 0.25rem;
+}
+
+.title h2 {
+  font-size: 1.0625rem;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.price {
+  font-family: var(--font-typed);
+  font-weight: 700;
+}
+
+.description {
+  color: var(--text-soft);
+  font-size: 0.9375rem;
+}
+
+.footer {
+  display: grid;
+  gap: 0.5rem;
+  margin-top: auto;
+  font-size: 0.875rem;
+}
+
+.footer button {
+  padding-inline: 0.5rem;
+}
+
+.footer .inCart {
+  background: var(--yellow);
+}
+
+.lowStock {
+  color: var(--stamp);
+  font-weight: 600;
+}

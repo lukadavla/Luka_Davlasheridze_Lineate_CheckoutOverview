@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 240">
+  <g transform="translate(6 6)">
+    <g transform="rotate(-13 104 210)">
+      <path d="M88 72h32v108H88z" fill="#ffd23f"/><path d="M88 72l16-36 16 36z" fill="#fff"/><path d="M88 180h32v24H88z" fill="#ff9db0"/>
+    </g>
+    <path d="M144 62h32v118h-32z" fill="#ffd23f"/><path d="M144 62l16-36 16 36z" fill="#fff"/><path d="M144 180h32v24h-32z" fill="#ff9db0"/>
+    <g transform="rotate(13 216 210)">
+      <path d="M200 72h32v108h-32z" fill="#ffd23f"/><path d="M200 72l16-36 16 36z" fill="#fff"/><path d="M200 180h32v24h-32z" fill="#ff9db0"/>
+    </g>
+  </g>
+  <g fill="none" stroke="#1f36a0" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <g transform="rotate(-13 104 210)">
+      <path d="M88 72l16-36 16 36v132H88zM88 72h32M88 180h32M88 168h32M104 84v72"/><path fill="#1f36a0" d="M99 48l5-12 5 12z"/>
+    </g>
+    <path d="M144 62l16-36 16 36v142h-32zM144 62h32M144 180h32M144 168h32M160 74v82"/><path fill="#1f36a0" d="M155 38l5-12 5 12z"/>
+    <g transform="rotate(13 216 210)">
+      <path d="M200 72l16-36 16 36v132h-32zM200 72h32M200 180h32M200 168h32M216 84v72"/><path fill="#1f36a0" d="M211 48l5-12 5 12z"/>
+    </g>
+  </g>
+</svg>

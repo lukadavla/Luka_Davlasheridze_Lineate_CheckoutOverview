@@ -1,0 +1,112 @@
+.sheet {
+  display: grid;
+  gap: 1.25rem;
+  align-content: start;
+  padding: 1.5rem;
+  color: var(--ink);
+}
+
+/* The copies underneath show at the edge, like on a real pad. */
+.draft {
+  background: var(--yellow);
+  box-shadow:
+    0 0 0 var(--line) var(--ink),
+    6px 6px 0 0 var(--pink),
+    6px 6px 0 var(--line) var(--ink),
+    12px 12px 0 0 var(--white),
+    12px 12px 0 var(--line) var(--ink);
+}
+
+/* Torn off the pad: a single sheet with a row of holes where it was attached. */
+.placed {
+  padding-top: 2.5rem;
+  background:
+    radial-gradient(circle, var(--white) 0 4px, transparent 4.6px) 50% 0.5rem / 1.25rem 0.75rem
+      repeat-x,
+    var(--pink);
+  box-shadow: 0 0 0 var(--line) var(--ink);
+}
+
+.heading {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.heading h2 {
+  font-size: 1.5rem;
+  font-weight: 800;
+  font-stretch: 118%;
+  letter-spacing: -0.02em;
+}
+
+/* Pads have their numbers printed in red. A blank line waits for it until the order is placed. */
+.number {
+  color: var(--stamp);
+  font-family: var(--font-typed);
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.number:empty {
+  display: inline-block;
+  min-width: 4.5rem;
+  border-bottom: 2px dotted var(--ink);
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  transition: opacity 120ms;
+}
+
+.table[aria-busy='true'] {
+  opacity: 0.45;
+}
+
+.table th,
+.table td {
+  padding: 0.5rem 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--ink) 28%, transparent);
+  text-align: left;
+  vertical-align: baseline;
+}
+
+.table th {
+  font-weight: 500;
+}
+
+.table thead th {
+  font-size: 0.8125rem;
+  font-stretch: 85%;
+}
+
+.table td {
+  font-family: var(--font-typed);
+}
+
+.table :is(th, td):last-child {
+  padding-left: 0.75rem;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.table :is(thead, tbody) :is(th, td):first-child {
+  width: 2.75rem;
+}
+
+.table tr:last-child :is(th, td) {
+  border-bottom: 0;
+}
+
+.table tbody + tfoot tr:first-child :is(th, td) {
+  border-top: var(--line) solid var(--ink);
+}
+
+.table .total :is(th, td) {
+  padding-top: 0.75rem;
+  border-top: 4px double var(--ink);
+  font-size: 1.25rem;
+  font-weight: 700;
+}

@@ -56,12 +56,12 @@ export function usePlaceOrder() {
       api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } }),
     onSuccess: (order, { orderKey }) => {
       queryClient.setQueryData(['order', order.id], order);
-      cart.orderAnswered(orderKey, order.items);
+      cart.finishOrder(orderKey, order.items);
     },
     onError: (error, { orderKey }) => {
       // A 409 means that the server found no order with this key and did not create one. Any other
       // error leaves that open, even a 400, because an earlier try may have gone through.
-      if (error.status === 409) cart.orderAnswered(orderKey, []);
+      if (error.status === 409) cart.finishOrder(orderKey, []);
     },
     // After a refusal as well: it means that a price or the stock is not what the page shows.
     onSettled: () => refreshStockAndOrders(queryClient),

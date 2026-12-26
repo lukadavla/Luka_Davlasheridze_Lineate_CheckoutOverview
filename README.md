@@ -77,7 +77,7 @@ For every push to `main` and every pull request, GitHub Actions runs lint and al
 | Core                                         | Code                                                                                                                | Tests                                                                                                                  |
 | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | Browse a product catalog                     | [`CatalogPage.jsx`](client/src/pages/CatalogPage.jsx), [`products/`](server/src/products)                           | [`catalog.test.jsx`](client/test/catalog.test.jsx), [`catalog-and-cart.test.js`](server/test/catalog-and-cart.test.js) |
-| Add and remove items from a shopping cart    | [`cart-reducer.js`](client/src/cart/cart-reducer.js), [`CartPage.jsx`](client/src/pages/CartPage.jsx)               | [`cart-reducer.test.js`](client/test/cart-reducer.test.js), [`cart.test.jsx`](client/test/cart.test.jsx)               |
+| Add and remove items from a shopping cart    | [`cart-changes.js`](client/src/cart/cart-changes.js), [`CartPage.jsx`](client/src/pages/CartPage.jsx)               | [`cart-changes.test.js`](client/test/cart-changes.test.js), [`cart.test.jsx`](client/test/cart.test.jsx)               |
 | Update item quantities                       | [`QuantityStepper.jsx`](client/src/components/QuantityStepper.jsx)                                                  | [`cart.test.jsx`](client/test/cart.test.jsx)                                                                           |
 | Calculate the subtotal and total             | [`totals.js`](server/src/cart/totals.js)                                                                            | [`totals.test.js`](server/test/totals.test.js)                                                                         |
 | Create an order                              | [`orders.service.js`](server/src/orders/orders.service.js), [`CheckoutPage.jsx`](client/src/pages/CheckoutPage.jsx) | [`orders.test.js`](server/test/orders.test.js), [`checkout.test.jsx`](client/test/checkout.test.jsx)                   |
@@ -100,7 +100,7 @@ The server then does five things in one transaction:
 
 1. **Looks for an order with the same key.** A double click, or a retry after a lost connection, gets the first order back instead of buying twice. Requests with the same key run one after the other, so this also works when they arrive together.
 2. **Locks the products** with `SELECT ... FOR UPDATE`. Another order for the same product waits here until this one is done. Rows are always locked in id order, so two carts with the same products cannot block each other forever.
-3. **Prices the cart from the database and checks the stock.** The cart page uses the same function, so the two always agree.
+3. **Prices the cart from the database and checks the stock.** The cart page gets its prices and totals from the same function.
 4. **Compares the result with the total the customer saw.** If a price changed in between, the order is refused and the page shows the new total.
 5. **Reduces the stock and saves the order with its items.** If anything fails, nothing is saved.
 
@@ -240,7 +240,7 @@ client/
 - **Row locks.** After the lock, the stock cannot change until the order is saved, so the code reads top to bottom without retries. The cost: orders for the same product run one after another.
 - **A cart reserves nothing.** Two people can have the last mug in their carts. The first to order gets it, the other sees that it is sold out and fixes the cart in one click. Reservations would need a time limit and a job that releases them.
 - **The cart lives in the browser** as product ids and quantities, without prices. It survives a reload. Every change starts from the saved cart, so two tabs cannot overwrite each other. Moving it between devices would need accounts.
-- **Two kinds of state in the browser.** TanStack Query holds what comes from the server (products, totals, orders) and refreshes it after every order. The browser itself owns only the cart, in a small reducer, and what is typed into the address form.
+- **Two kinds of state in the browser.** TanStack Query holds what comes from the server (products, totals, orders) and refreshes it after every order. The browser itself owns only the cart and what is typed into the address form.
 - **Guests have no login.** Each browser gets a random id in an httpOnly cookie, and orders belong to that id. The order of another guest answers 404, as if it did not exist.
 - **Money is whole cents.** In JavaScript `0.1 + 0.2` is not `0.3`, while integers add up exactly. Only the tax is rounded, to the nearest cent.
 - **Order items copy the product name and price.** A new price tomorrow leaves yesterday's orders as they were.

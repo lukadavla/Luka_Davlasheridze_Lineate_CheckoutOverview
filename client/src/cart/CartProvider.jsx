@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { createKey } from '../utils/create-key.js';
+import { addItem, finishOrder, fitToStock, removeItem, setQuantity } from './cart-changes.js';
 import { CartContext } from './cart-context.js';
-import { cartReducer } from './cart-reducer.js';
 import { CART_KEY, loadCart, saveCart } from './cart-storage.js';
 
 export function CartProvider({ children }) {
@@ -18,8 +18,8 @@ export function CartProvider({ children }) {
 
   const value = useMemo(() => {
     // Starts from the saved cart, not from the one on screen: another tab may have just changed it.
-    function change(action) {
-      const changedCart = cartReducer(loadCart(), action);
+    function change(getChanged) {
+      const changedCart = getChanged(loadCart());
       saveCart(changedCart);
       setCart(changedCart);
     }
@@ -29,19 +29,20 @@ export function CartProvider({ children }) {
       count: cart.items.reduce((sum, item) => sum + item.quantity, 0),
       quantityOf: (productId) =>
         cart.items.find((item) => item.productId === productId)?.quantity ?? 0,
-      add: (productId) => change({ type: 'added', productId }),
+      add: (productId) => change((saved) => addItem(saved, productId)),
       setQuantity: (productId, quantity) =>
-        change({ type: 'quantityChanged', productId, quantity }),
-      remove: (productId) => change({ type: 'removed', productId }),
-      fitToStock: (lines) => change({ type: 'fittedToStock', lines }),
-      /** Returns the key to send with the order. It stays the same until orderAnswered is called. */
+        change((saved) => setQuantity(saved, productId, quantity)),
+      remove: (productId) => change((saved) => removeItem(saved, productId)),
+      fitToStock: (lines) => change((saved) => fitToStock(saved, lines)),
+
+      /** The key to send with the order: a new one, or that of an earlier try without an answer. */
       startOrder() {
         const orderKey = loadCart().orderKey ?? createKey();
-        change({ type: 'orderStarted', orderKey });
+        change((saved) => ({ ...saved, orderKey }));
         return orderKey;
       },
-      orderAnswered: (orderKey, orderedItems) =>
-        change({ type: 'orderAnswered', orderKey, orderedItems }),
+      finishOrder: (orderKey, boughtItems) =>
+        change((saved) => finishOrder(saved, orderKey, boughtItems)),
     };
   }, [cart]);
 

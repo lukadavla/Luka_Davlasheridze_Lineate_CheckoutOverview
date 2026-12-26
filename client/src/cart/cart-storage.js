@@ -1,4 +1,4 @@
-import { EMPTY_CART, MAX_QUANTITY } from './cart-reducer.js';
+import { EMPTY_CART, MAX_QUANTITY } from './cart-changes.js';
 
 export const CART_KEY = 'cart';
 

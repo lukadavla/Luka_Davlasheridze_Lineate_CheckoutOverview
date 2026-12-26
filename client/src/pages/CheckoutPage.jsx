@@ -1,6 +1,6 @@
 import { useId, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router';
-import { usePlaceOrder, useQuote } from '../api/queries.js';
+import { useIsPlacingOrder, usePlaceOrder, useQuote } from '../api/queries.js';
 import { useCart } from '../cart/cart-context.js';
 import { Loaded } from '../components/Loaded.jsx';
 import { Notice } from '../components/Notice.jsx';
@@ -19,16 +19,21 @@ export function CheckoutPage() {
   usePageTitle('Checkout');
   const cart = useCart();
   const quote = useQuote(cart);
-  const placeOrder = usePlaceOrder();
   const navigate = useNavigate();
+  const placeOrder = usePlaceOrder((order) =>
+    navigate(`/orders/${order.id}`, {
+      replace: true,
+      flushSync: true,
+      state: { justPlaced: true },
+    }),
+  );
+  const isPlacing = useIsPlacingOrder();
   const [savedCustomer] = useState(loadCustomer);
   const [mistakes, setMistakes] = useState({});
 
-  // After a success the page stays for a moment, until the order opens. The cart has changed by then.
-  const isOrdering = placeOrder.isPending || placeOrder.isSuccess;
-  if (cart.items.length === 0 && !isOrdering) return <Navigate to="/cart" replace />;
+  if (cart.items.length === 0) return <Navigate to="/cart" replace />;
 
-  const isReady = quote.data?.canOrder && !quote.isPlaceholderData && !isOrdering;
+  const isReady = quote.data?.canOrder && !quote.isPlaceholderData && !isPlacing;
   const isRefused = placeOrder.error?.isRefusal;
 
   function handleSubmit(event) {
@@ -46,11 +51,7 @@ export function CheckoutPage() {
         ...cart.startOrder(),
         order: { customer, items: cart.items, expectedTotalCents: quote.data.totalCents },
       },
-      {
-        onSuccess: (order) =>
-          navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } }),
-        onError: (error) => showMistakes(form, getServerMistakes(error)),
-      },
+      { onError: (error) => showMistakes(form, getServerMistakes(error)) },
     );
   }
 
@@ -92,9 +93,9 @@ export function CheckoutPage() {
                 <OrderTable lines={data.lines} totals={data} isUpdating={quote.isPlaceholderData} />
                 {!data.canOrder && <StockNotice lines={data.lines} />}
                 {data.canOrder && isRefused && <OrderError error={placeOrder.error} />}
-                {cart.orderKey && !isRefused && !isOrdering && <UnconfirmedNotice />}
+                {!isRefused && <UnconfirmedNotice />}
                 <button type="submit" className="button" aria-disabled={!isReady}>
-                  {isOrdering
+                  {isPlacing
                     ? 'Placing your order'
                     : `Place order for ${formatMoney(data.totalCents)}`}
                 </button>

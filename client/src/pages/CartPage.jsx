@@ -40,7 +40,7 @@ export function CartPage() {
           {(data) => (
             <div className={styles.layout}>
               <div className={styles.lines}>
-                {cart.orderKey && <UnconfirmedNotice />}
+                <UnconfirmedNotice />
                 {!data.canOrder && <StockNotice lines={data.lines} />}
                 <CartLines
                   quote={data}

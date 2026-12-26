@@ -1,4 +1,10 @@
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  keepPreviousData,
+  useIsMutating,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query';
 import { useCart } from '../cart/cart-context.js';
 import { api } from './client.js';
 
@@ -47,15 +53,27 @@ export function useOrder(orderId) {
   });
 }
 
-/** Everything here also runs when the customer has left the checkout page before the answer comes. */
-export function usePlaceOrder() {
+const PLACE_ORDER = ['place-order'];
+
+/** True while an order is on its way, no matter which page is open. */
+export const useIsPlacingOrder = () => useIsMutating({ mutationKey: PLACE_ORDER }) > 0;
+
+/**
+ * Everything here also runs when the customer has left the checkout page before the answer comes.
+ * showOrder opens the page of the finished order.
+ */
+export function usePlaceOrder(showOrder) {
   const queryClient = useQueryClient();
   const cart = useCart();
   return useMutation({
+    mutationKey: PLACE_ORDER,
     mutationFn: ({ orderKey, order }) =>
       api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } }),
-    onSuccess: (order, { orderKey }) => {
+    onSuccess: async (order, { orderKey }) => {
       queryClient.setQueryData(['order', order.id], order);
+      // The order has to be on screen before the cart changes. The checkout page would react to an
+      // empty cart by going to the cart page.
+      await showOrder(order);
       // A retry can bring back an order that was cancelled since. Then nothing was bought.
       cart.finishOrder(orderKey, order.status === 'cancelled' ? [] : order.items);
     },

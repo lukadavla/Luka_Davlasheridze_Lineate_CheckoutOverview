@@ -1,7 +1,16 @@
+import { useIsPlacingOrder } from '../api/queries.js';
+import { useCart } from '../cart/cart-context.js';
 import { Notice } from './Notice.jsx';
 
-/** For a cart that was sent as an order and got no answer: no connection, or an error on our side. */
+/**
+ * Appears when an order was sent and no answer came: the connection broke, the server failed, or
+ * the page was closed too early.
+ */
 export function UnconfirmedNotice() {
+  const { orderKey } = useCart();
+  const isPlacing = useIsPlacingOrder();
+  if (!orderKey || isPlacing) return null;
+
   return (
     <Notice tone="problem">
       <p>

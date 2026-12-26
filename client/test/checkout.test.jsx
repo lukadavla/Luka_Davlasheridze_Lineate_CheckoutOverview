@@ -26,6 +26,13 @@ async function fillForm(user) {
 const findPlaceOrderButton = (total) =>
   screen.findByRole('button', { name: `Place order for ${total}` });
 
+/** Keeps the store from answering orders until the returned function is called. */
+function holdOrders() {
+  const { promise, resolve } = Promise.withResolvers();
+  server.use(http.post('/api/orders', () => promise));
+  return resolve;
+}
+
 /** An answer to an email address that only the server finds wrong. */
 const refuseEmail = () =>
   HttpResponse.json(
@@ -149,16 +156,36 @@ describe('checkout', () => {
     expect(api.orderRequests).toHaveLength(1);
   });
 
-  it('empties the cart even if the customer leaves before the answer comes', async () => {
-    const { user, api } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
+  it('opens the order even if the customer went back to the cart before the answer', async () => {
+    const { user } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
     await fillForm(user);
-    server.use(http.post('/api/orders', () => delay(50)));
-
+    const answer = holdOrders();
     await user.click(await findPlaceOrderButton('$21.33'));
-    await user.click(screen.getByRole('link', { name: 'Shop' }));
 
+    await user.click(screen.getByRole('link', { name: 'Change the cart' }));
+    await screen.findByRole('link', { name: 'Go to checkout' });
+    expect(screen.queryByText(/did not confirm your order/)).not.toBeInTheDocument();
+    answer();
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is in' });
     expect(await screen.findByRole('link', { name: 'Cart 0' })).toBeVisible();
-    expect(api.orders).toHaveLength(1);
+  });
+
+  it('offers no second order while the first one is on its way', async () => {
+    const { user } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
+    await fillForm(user);
+    const answer = holdOrders();
+    await user.click(await findPlaceOrderButton('$21.33'));
+
+    await user.click(screen.getByRole('link', { name: 'Change the cart' }));
+    await user.click(await screen.findByRole('link', { name: 'Go to checkout' }));
+    const button = await screen.findByRole('button', { name: 'Placing your order' });
+    expect(button).toHaveAttribute('aria-disabled', 'true');
+    answer();
+
+    expect(
+      await screen.findByRole('heading', { name: 'Thank you, your order is in' }),
+    ).toBeVisible();
   });
 
   it('opens the order even if another tab empties the cart before the answer comes', async () => {

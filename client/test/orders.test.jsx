@@ -74,6 +74,17 @@ describe('order page', () => {
     expect(api.orders[0].status).toBe('cancelled');
   });
 
+  it('stops saying thank you when the new order is cancelled', async () => {
+    const justPlaced = { pathname: '/orders/order-1001', state: { justPlaced: true } };
+    const { user } = renderApp(justPlaced, { api });
+    await screen.findByRole('heading', { name: 'Thank you, your order is in' });
+
+    await user.click(screen.getByRole('button', { name: 'Cancel order' }));
+    await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }));
+
+    expect(await screen.findByRole('heading', { name: 'Order 1001' })).toBeVisible();
+  });
+
   it('shows the real status when the order was changed somewhere else', async () => {
     const { user } = renderApp('/orders/order-1001', { api });
     const payButton = await screen.findByRole('button', { name: 'Mark as paid' });

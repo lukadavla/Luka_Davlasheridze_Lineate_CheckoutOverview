@@ -24,7 +24,7 @@ export function OrderPage() {
 }
 
 function Order({ order }) {
-  const justPlaced = useLocation().state?.justPlaced;
+  const justPlaced = useLocation().state?.justPlaced && order.status !== 'cancelled';
   const { customer } = order;
 
   return (

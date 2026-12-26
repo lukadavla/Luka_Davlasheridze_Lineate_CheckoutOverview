@@ -1,0 +1,23 @@
+name: mini-checkout
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: checkout
+      POSTGRES_PASSWORD: checkout
+      POSTGRES_DB: checkout
+    ports:
+      # 5433 on the host, so it does not clash with a Postgres you already run.
+      - '5433:5432'
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP: during first start Postgres answers on its socket before it is ready.
+      test: ['CMD', 'pg_isready', '-h', '127.0.0.1', '-U', 'checkout', '-d', 'checkout']
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+volumes:
+  db-data:

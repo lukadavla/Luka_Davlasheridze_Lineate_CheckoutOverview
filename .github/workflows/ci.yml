@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test on Node ${{ matrix.node }}
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run format:check
+      - run: npm run db:up
+      - run: npm test
+      - run: npm run build
+
+  docker:
+    name: Start with Docker Compose
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose up --build --detach --wait
+      - name: Check the storefront
+        run: curl --fail --silent --show-error http://localhost:8080 | grep '<div id="root">'
+      - name: Check the API and the seeded database
+        run: curl --fail --silent --show-error http://localhost:8080/api/products | grep 'Dot Grid Notebook'
+      - name: Show the logs
+        if: failure()
+        run: docker compose logs

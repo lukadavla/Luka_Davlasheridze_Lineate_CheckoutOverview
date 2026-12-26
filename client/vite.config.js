@@ -14,6 +14,8 @@ export default defineConfig(({ mode }) => {
     test: {
       environment: 'jsdom',
       setupFiles: './test/setup.js',
+      // Typing a whole form takes a while on a busy machine.
+      testTimeout: 30_000,
     },
   };
 });

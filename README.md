@@ -142,6 +142,8 @@ curl http://localhost:8080/api/cart/quote \
   -d '{"items":[{"productId":1,"quantity":2}]}'
 ```
 
+Orders belong to a guest cookie. To place and read them with curl, add `-c cookies.txt -b cookies.txt` to every call. Without it each call comes from a new guest.
+
 Every error has the same shape. This one is for 5 lamps when 3 are left:
 
 ```json

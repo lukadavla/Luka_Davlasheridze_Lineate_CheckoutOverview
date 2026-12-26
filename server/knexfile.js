@@ -3,6 +3,6 @@ import { config } from './src/config.js';
 export default {
   client: 'pg',
   connection: config.databaseUrl,
-  migrations: { directory: './migrations' },
-  seeds: { directory: './seeds' },
+  migrations: { directory: `${import.meta.dirname}/migrations` },
+  seeds: { directory: `${import.meta.dirname}/seeds` },
 };

@@ -1,5 +1,4 @@
 import { screen, waitFor } from '@testing-library/react';
-import { delay } from 'msw';
 import { http, HttpResponse } from 'msw/http';
 import { describe, expect, it, onTestFinished } from 'vitest';
 import { LAMP, NOTEBOOK, server } from './fake-api.js';
@@ -147,10 +146,10 @@ describe('checkout', () => {
   it('sends one order when the button is clicked twice', async () => {
     const { user, api } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
     await fillForm(user);
-    // The first request is still open when the second click comes.
-    server.use(http.post('/api/orders', () => delay(50)));
+    const answer = holdOrders();
 
     await user.dblClick(await findPlaceOrderButton('$21.33'));
+    answer();
 
     await screen.findByRole('heading', { name: 'Thank you, your order is in' });
     expect(api.orderRequests).toHaveLength(1);
@@ -191,10 +190,11 @@ describe('checkout', () => {
   it('opens the order even if another tab empties the cart before the answer comes', async () => {
     const { user } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
     await fillForm(user);
-    server.use(http.post('/api/orders', () => delay(50)));
+    const answer = holdOrders();
     await user.click(await findPlaceOrderButton('$21.33'));
 
     changeCartInOtherTab([]);
+    answer();
 
     expect(
       await screen.findByRole('heading', { name: 'Thank you, your order is in' }),
@@ -235,12 +235,11 @@ describe('two tabs that have not heard from each other yet', () => {
     const { user, api } = renderApp('/checkout', { cart });
     renderApp('/', { api });
     await fillForm(user);
-    const answer = Promise.withResolvers();
-    server.use(http.post('/api/orders', () => answer.promise));
+    const answer = holdOrders();
 
     await user.click(await findPlaceOrderButton('$21.33'));
     await user.click(await screen.findByRole('button', { name: 'Add to cart Lamp' }));
-    answer.resolve();
+    answer();
 
     await screen.findByRole('heading', { name: 'Thank you, your order is in' });
     expect(getSavedCart()).toEqual([{ productId: LAMP, quantity: 1 }]);
@@ -250,13 +249,12 @@ describe('two tabs that have not heard from each other yet', () => {
     const { user, api } = renderApp('/checkout', { cart });
     await fillForm(user);
     renderApp('/checkout', { api });
-    const answer = Promise.withResolvers();
-    server.use(http.post('/api/orders', () => answer.promise));
+    const answer = holdOrders();
 
     for (const button of await findInBoth('button', 'Place order for $21.33')) {
       await user.click(button);
     }
-    answer.resolve();
+    answer();
 
     await findInBoth('heading', 'Thank you, your order is in');
     expect(api.orderRequests).toHaveLength(2);

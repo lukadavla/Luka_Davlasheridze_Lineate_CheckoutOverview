@@ -115,8 +115,8 @@ describe('cart', () => {
       ],
     });
     const fixButton = await screen.findByRole('button', { name: /Change my cart/ });
-    // The new quote is slow, so the page still shows the one with the notebook.
-    server.use(http.post('/api/cart/quote', () => delay(50)));
+    // The new quote never comes, so the page still shows the one with the notebook.
+    server.use(http.post('/api/cart/quote', () => delay('infinite')));
 
     await user.click(screen.getByRole('button', { name: 'Remove Notebook' }));
     await user.click(fixButton);

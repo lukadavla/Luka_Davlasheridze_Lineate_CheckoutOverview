@@ -57,4 +57,16 @@ describe('catalog', () => {
 
     expect(await screen.findByRole('heading', { name: 'Notebook' })).toBeVisible();
   });
+
+  it('loads the products by itself when the connection is back', async () => {
+    const api = startFakeApi();
+    server.use(http.get('/api/products', () => HttpResponse.error(), { once: true }));
+    renderApp('/', { api });
+    window.dispatchEvent(new Event('offline'));
+    expect(await screen.findByRole('alert')).toHaveTextContent('The store is not answering');
+
+    window.dispatchEvent(new Event('online'));
+
+    expect(await screen.findByRole('heading', { name: 'Notebook' })).toBeVisible();
+  });
 });

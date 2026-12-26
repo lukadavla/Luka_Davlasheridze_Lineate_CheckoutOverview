@@ -96,6 +96,11 @@ describe('checkout', () => {
     expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(
       'This address does not look right.',
     );
+
+    // The store has refused the order, so nothing is left open.
+    await user.click(screen.getByRole('link', { name: 'Change the cart' }));
+    await screen.findByRole('link', { name: 'Go to checkout' });
+    expect(screen.queryByText(/did not confirm your order/)).not.toBeInTheDocument();
   });
 
   it('keeps the form when stock runs out, and orders what is left', async () => {
@@ -322,6 +327,20 @@ describe('an order that gets no answer', () => {
     await user.click(await findPlaceOrderButton('$21.33'));
     await screen.findByRole('heading', { name: 'Thank you, your order is in' });
     expect(api.orders).toHaveLength(1);
+  });
+
+  it('no longer hides missing stock once the store says that it does not exist', async () => {
+    const { user, api } = renderApp('/checkout', { cart: [{ productId: LAMP, quantity: 2 }] });
+    await fillForm(user);
+    server.use(http.post('/api/orders', () => HttpResponse.error(), { once: true }));
+    await user.click(await findPlaceOrderButton('$181.33'));
+    await findNotice();
+
+    api.product(LAMP).stock = 1;
+    await user.click(await findPlaceOrderButton('$181.33'));
+
+    expect(await screen.findByText('Lamp: only 1 left, you have 2 in your cart')).toBeVisible();
+    expect(api.orders).toHaveLength(0);
   });
 
   it('is reported when the connection is gone, and not sent later on its own', async () => {

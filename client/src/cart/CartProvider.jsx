@@ -37,9 +37,10 @@ export function CartProvider({ children }) {
 
       /** The key to send with the order: a new one, or that of an earlier try without an answer. */
       startOrder() {
-        const orderKey = loadCart().orderKey ?? createKey();
+        const openKey = loadCart().orderKey;
+        const orderKey = openKey ?? createKey();
         change((saved) => ({ ...saved, orderKey }));
-        return orderKey;
+        return { orderKey, isRetry: Boolean(openKey) };
       },
       finishOrder: (orderKey, boughtItems) =>
         change((saved) => finishOrder(saved, orderKey, boughtItems)),

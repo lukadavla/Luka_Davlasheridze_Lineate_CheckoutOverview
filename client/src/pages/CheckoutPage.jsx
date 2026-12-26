@@ -43,10 +43,8 @@ export function CheckoutPage() {
 
     placeOrder.mutate(
       {
-        orderKey: cart.startOrder(),
-        customer,
-        items: cart.items,
-        expectedTotalCents: quote.data.totalCents,
+        ...cart.startOrder(),
+        order: { customer, items: cart.items, expectedTotalCents: quote.data.totalCents },
       },
       {
         onSuccess: (order) =>

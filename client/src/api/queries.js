@@ -52,17 +52,17 @@ export function usePlaceOrder() {
   const queryClient = useQueryClient();
   const cart = useCart();
   return useMutation({
-    mutationFn: ({ orderKey, ...order }) =>
+    mutationFn: ({ orderKey, order }) =>
       api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } }),
     onSuccess: (order, { orderKey }) => {
       queryClient.setQueryData(['order', order.id], order);
       // A retry can bring back an order that was cancelled since. Then nothing was bought.
       cart.finishOrder(orderKey, order.status === 'cancelled' ? [] : order.items);
     },
-    onError: (error, { orderKey }) => {
-      // A 409 means that the server found no order with this key and did not create one. Any other
-      // error leaves that open, even a 400, because an earlier try may have gone through.
-      if (error.status === 409) cart.finishOrder(orderKey, []);
+    onError: (error, { orderKey, isRetry }) => {
+      // A refused order does not exist, so the next one gets a new key. After a retry, only a 409
+      // proves that. A 400 comes before the server has looked for the order of the first try.
+      if (error.status === 409 || (error.isRefusal && !isRetry)) cart.finishOrder(orderKey, []);
     },
     // After a refusal as well: it means that a price or the stock is not what the page shows.
     onSettled: () => refreshStockAndOrders(queryClient),

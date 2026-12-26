@@ -1,4 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useCart } from '../cart/cart-context.js';
 import { api } from './client.js';
 
 export function useProducts() {
@@ -12,14 +13,25 @@ export function useProducts() {
  * Prices the cart on the server. While a changed cart is being priced, the previous answer stays
  * on screen and isPlaceholderData is true.
  */
-export function useQuote(items) {
+export function useQuote({ items, orderKey }) {
   return useQuery({
     queryKey: ['quote', items],
     queryFn: ({ signal }) => api.post('/cart/quote', { items }, { signal }),
     enabled: items.length > 0,
     placeholderData: keepPreviousData,
+    select: orderKey ? withoutProblems : undefined,
   });
 }
+
+/**
+ * For a cart whose order was not confirmed. If that order exists, it holds the very items that now
+ * seem to be missing. Sending it again settles this, so the stock must not get in the way.
+ */
+const withoutProblems = (quote) => ({
+  ...quote,
+  lines: quote.lines.map((line) => ({ ...line, problem: null })),
+  canOrder: true,
+});
 
 export function useOrders() {
   return useQuery({
@@ -35,12 +47,22 @@ export function useOrder(orderId) {
   });
 }
 
+/** Everything here also runs when the customer has left the checkout page before the answer comes. */
 export function usePlaceOrder() {
   const queryClient = useQueryClient();
+  const cart = useCart();
   return useMutation({
-    mutationFn: ({ idempotencyKey, ...order }) =>
-      api.post('/orders', order, { headers: { 'Idempotency-Key': idempotencyKey } }),
-    onSuccess: (order) => queryClient.setQueryData(['order', order.id], order),
+    mutationFn: ({ orderKey, ...order }) =>
+      api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } }),
+    onSuccess: (order, { orderKey }) => {
+      queryClient.setQueryData(['order', order.id], order);
+      cart.orderAnswered(orderKey, order.items);
+    },
+    onError: (error, { orderKey }) => {
+      // A 409 means that the server found no order with this key and did not create one. Any other
+      // error leaves that open, even a 400, because an earlier try may have gone through.
+      if (error.status === 409) cart.orderAnswered(orderKey, []);
+    },
     // After a refusal as well: it means that a price or the stock is not what the page shows.
     onSettled: () => refreshStockAndOrders(queryClient),
   });

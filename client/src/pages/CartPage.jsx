@@ -7,6 +7,7 @@ import { Loaded } from '../components/Loaded.jsx';
 import { OrderSheet, OrderTable } from '../components/OrderSheet.jsx';
 import { QuantityStepper } from '../components/QuantityStepper.jsx';
 import { StockNotice } from '../components/StockNotice.jsx';
+import { UnconfirmedNotice } from '../components/UnconfirmedNotice.jsx';
 import { formatMoney } from '../utils/format.js';
 import { usePageTitle } from '../utils/use-page-title.js';
 import styles from './CartPage.module.css';
@@ -14,7 +15,7 @@ import styles from './CartPage.module.css';
 export function CartPage() {
   usePageTitle('Cart');
   const cart = useCart();
-  const quote = useQuote(cart.items);
+  const quote = useQuote(cart);
   const heading = useRef(null);
   const isEmpty = cart.items.length === 0;
 
@@ -39,6 +40,7 @@ export function CartPage() {
           {(data) => (
             <div className={styles.layout}>
               <div className={styles.lines}>
+                {cart.orderKey && <UnconfirmedNotice />}
                 {!data.canOrder && <StockNotice lines={data.lines} />}
                 <CartLines
                   quote={data}

@@ -6,6 +6,11 @@ export class ApiError extends Error {
     this.code = code;
     this.details = details;
   }
+
+  /** The server got this request and said no, so sending it again unchanged is pointless. */
+  get isRefusal() {
+    return this.status >= 400 && this.status < 500;
+  }
 }
 
 const NO_ANSWER = {

@@ -6,7 +6,7 @@ import { Loaded } from '../components/Loaded.jsx';
 import { Notice } from '../components/Notice.jsx';
 import { OrderSheet, OrderTable } from '../components/OrderSheet.jsx';
 import { StockNotice } from '../components/StockNotice.jsx';
-import { createKey } from '../utils/create-key.js';
+import { UnconfirmedNotice } from '../components/UnconfirmedNotice.jsx';
 import { formatMoney } from '../utils/format.js';
 import { usePageTitle } from '../utils/use-page-title.js';
 import styles from './CheckoutPage.module.css';
@@ -18,18 +18,18 @@ const readForm = (form) => Object.fromEntries(new FormData(form));
 export function CheckoutPage() {
   usePageTitle('Checkout');
   const cart = useCart();
-  const quote = useQuote(cart.items);
+  const quote = useQuote(cart);
   const placeOrder = usePlaceOrder();
   const navigate = useNavigate();
   const [savedCustomer] = useState(loadCustomer);
   const [mistakes, setMistakes] = useState({});
-  // Stays the same for every attempt on this page, so trying again cannot create a second order.
-  const [idempotencyKey] = useState(createKey);
 
-  // The cart is also empty for a moment after a successful order, just before that order opens.
-  if (cart.items.length === 0 && !placeOrder.isSuccess) return <Navigate to="/cart" replace />;
+  // After a success the page stays for a moment, until the order opens. The cart has changed by then.
+  const isOrdering = placeOrder.isPending || placeOrder.isSuccess;
+  if (cart.items.length === 0 && !isOrdering) return <Navigate to="/cart" replace />;
 
-  const isReady = quote.data?.canOrder && !quote.isPlaceholderData && !placeOrder.isPending;
+  const isReady = quote.data?.canOrder && !quote.isPlaceholderData && !isOrdering;
+  const isRefused = placeOrder.error?.isRefusal;
 
   function handleSubmit(event) {
     event.preventDefault();
@@ -43,16 +43,14 @@ export function CheckoutPage() {
 
     placeOrder.mutate(
       {
-        idempotencyKey,
+        orderKey: cart.startOrder(),
         customer,
         items: cart.items,
         expectedTotalCents: quote.data.totalCents,
       },
       {
-        onSuccess: (order) => {
-          navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } });
-          cart.clear();
-        },
+        onSuccess: (order) =>
+          navigate(`/orders/${order.id}`, { replace: true, state: { justPlaced: true } }),
         onError: (error) => showMistakes(form, getServerMistakes(error)),
       },
     );
@@ -95,9 +93,10 @@ export function CheckoutPage() {
               <OrderSheet>
                 <OrderTable lines={data.lines} totals={data} isUpdating={quote.isPlaceholderData} />
                 {!data.canOrder && <StockNotice lines={data.lines} />}
-                {data.canOrder && placeOrder.isError && <OrderError error={placeOrder.error} />}
+                {data.canOrder && isRefused && <OrderError error={placeOrder.error} />}
+                {cart.orderKey && !isRefused && !isOrdering && <UnconfirmedNotice />}
                 <button type="submit" className="button" aria-disabled={!isReady}>
-                  {placeOrder.isPending
+                  {isOrdering
                     ? 'Placing your order'
                     : `Place order for ${formatMoney(data.totalCents)}`}
                 </button>
@@ -142,8 +141,6 @@ const ORDER_ERRORS = {
     'The stock changed, so your order was not placed. Check the new total, then place it again.',
   TOTAL_CHANGED: 'A price changed while you were here. Check the new total, then place the order.',
   VALIDATION_ERROR: 'Check the fields marked in red, then place the order.',
-  NO_ANSWER:
-    'The store did not answer. You can safely place the order again: it will not be created twice.',
 };
 
 function OrderError({ error }) {

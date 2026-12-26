@@ -1,4 +1,4 @@
-import { MAX_QUANTITY } from './cart-reducer.js';
+import { EMPTY_CART, MAX_QUANTITY } from './cart-reducer.js';
 
 export const CART_KEY = 'cart';
 
@@ -8,20 +8,26 @@ const isCartItem = (item) =>
   item.quantity >= 1 &&
   item.quantity <= MAX_QUANTITY;
 
-/** Reads the saved cart. Damaged entries are left out. */
+/** Stands in for the saved cart while the browser cannot save it. */
+let unsavedCart = null;
+
+/** Reads the saved cart. Damaged items are left out. */
 export function loadCart() {
   try {
-    const saved = JSON.parse(localStorage.getItem(CART_KEY));
-    return Array.isArray(saved) ? saved.filter(isCartItem) : [];
+    const { items, orderKey } = JSON.parse(unsavedCart ?? localStorage.getItem(CART_KEY));
+    return { items: items.filter(isCartItem), orderKey };
   } catch {
-    return [];
+    return EMPTY_CART;
   }
 }
 
-export function saveCart(items) {
+export function saveCart(cart) {
+  const text = JSON.stringify(cart);
   try {
-    localStorage.setItem(CART_KEY, JSON.stringify(items));
+    localStorage.setItem(CART_KEY, text);
+    unsavedCart = null;
   } catch {
     // Storage is full or blocked. The cart still works, it just ends with the tab.
+    unsavedCart = text;
   }
 }

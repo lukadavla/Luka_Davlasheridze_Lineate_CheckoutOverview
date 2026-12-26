@@ -33,8 +33,11 @@ export function startFakeApi() {
   const api = {
     orders: [],
     orderRequests: [],
+    // Set it to true to have the next order saved, but its answer lost on the way back.
+    losesNextAnswer: false,
     product: (id) => products.find((product) => product.id === id),
   };
+  const ordersByKey = new Map();
 
   function getQuote(items) {
     const lines = items.map(({ productId, quantity }) => {
@@ -78,11 +81,13 @@ export function startFakeApi() {
       const body = await request.json();
       const key = request.headers.get('Idempotency-Key');
       api.orderRequests.push({ key, body });
+      if (ordersByKey.has(key)) return HttpResponse.json(present(ordersByKey.get(key)));
 
       const quote = getQuote(body.items);
       if (!quote.canOrder) return refuse(409, 'ITEMS_UNAVAILABLE', []);
       if (quote.totalCents !== body.expectedTotalCents) return refuse(409, 'TOTAL_CHANGED');
 
+      for (const { productId, quantity } of body.items) api.product(productId).stock -= quantity;
       const number = 1001 + api.orders.length;
       const { lines, ...totals } = quote;
       const order = {
@@ -96,6 +101,12 @@ export function startFakeApi() {
         itemCount: lines.reduce((sum, line) => sum + line.quantity, 0),
       };
       api.orders.push(order);
+      ordersByKey.set(key, order);
+
+      if (api.losesNextAnswer) {
+        api.losesNextAnswer = false;
+        return HttpResponse.error();
+      }
       return HttpResponse.json(present(order), { status: 201 });
     }),
 

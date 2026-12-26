@@ -68,7 +68,7 @@ The database has to be running (`npm run db:up`).
 - **Server tests** (`npm run test:server`) send HTTP requests to the API with a real Postgres behind it. They use their own database, `checkout_test`, so your data stays as it is.
 - **Client tests** (`npm run test:client`) open the whole storefront and use it like a customer: click, type, read the screen. A fake API answers.
 
-Start with [`server/test/concurrency.test.js`](server/test/concurrency.test.js). It sends 20 buyers after 5 units at the same moment, and exactly 5 of them get one.
+Start with [`server/test/concurrency.test.js`](server/test/concurrency.test.js). It sends 20 buyers after 5 units at the same moment, and exactly 5 of them get one. In the storefront, [`checkout.test.jsx`](client/test/checkout.test.jsx) loses the server's answer, reloads the page and opens a second tab, and there is still only one order.
 
 For every push to `main` and every pull request, GitHub Actions runs lint and all tests on Node 22 and 24 and starts the Docker setup from scratch.
 
@@ -94,7 +94,7 @@ For every push to `main` and every pull request, GitHub Actions runs lint and al
 
 ## How an order is placed
 
-The browser sends product ids, quantities, the address, the total it showed and a random key for this checkout. If it sends a price, the server drops it.
+The browser sends product ids, quantities, the address, the total it showed and a random key for this order. If it sends a price, the server drops it.
 
 The server then does five things in one transaction:
 
@@ -103,6 +103,8 @@ The server then does five things in one transaction:
 3. **Prices the cart from the database and checks the stock.** The cart page uses the same function, so the two always agree.
 4. **Compares the result with the total the customer saw.** If a price changed in between, the order is refused and the page shows the new total.
 5. **Reduces the stock and saves the order with its items.** If anything fails, nothing is saved.
+
+The browser keeps the key with the cart until the server has confirmed or refused the order. So the next try carries the same key even after a reload, from another tab or with a changed cart. When the order comes back, only what is in it leaves the cart.
 
 ## Order statuses
 
@@ -235,7 +237,7 @@ client/
 
 - **Row locks.** After the lock, the stock cannot change until the order is saved, so the code reads top to bottom without retries. The cost: orders for the same product run one after another.
 - **A cart reserves nothing.** Two people can have the last mug in their carts. The first to order gets it, the other sees that it is sold out and fixes the cart in one click. Reservations would need a time limit and a job that releases them.
-- **The cart lives in the browser** as product ids and quantities, without prices. It survives a reload and stays in sync between tabs. Moving it between devices would need accounts.
+- **The cart lives in the browser** as product ids and quantities, without prices. It survives a reload. Every change starts from the saved cart, so two tabs cannot overwrite each other. Moving it between devices would need accounts.
 - **Two kinds of state in the browser.** TanStack Query holds what comes from the server (products, totals, orders) and refreshes it after every order. The browser itself owns only the cart, in a small reducer, and what is typed into the address form.
 - **Guests have no login.** Each browser gets a random id in an httpOnly cookie, and orders belong to that id. The order of another guest answers 404, as if it did not exist.
 - **Money is whole cents.** In JavaScript `0.1 + 0.2` is not `0.3`, while integers add up exactly. Only the tax is rounded, to the nearest cent.
@@ -248,4 +250,5 @@ client/
 - Shipping costs $5.99 and is free from $75. Tax is 8%. All three are constants at the top of [`totals.js`](server/src/cart/totals.js).
 - There is no payment. "Mark as paid" stands in for the answer of a payment provider.
 - A pending order holds its stock until someone cancels it. A real store would cancel unpaid orders after some time.
+- A repeated key always returns the first order, even if the customer corrected the address in between. They see the address on the order and can cancel it.
 - The catalog loads in one request, which is right for 12 products. Thousands would need pages and search.

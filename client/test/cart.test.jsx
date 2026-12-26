@@ -1,7 +1,9 @@
-import { act, screen, waitFor, within } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
-import { CLOCK, LAMP, NOTEBOOK } from './fake-api.js';
-import { getSavedCart, renderApp } from './render-app.jsx';
+import { screen, waitFor, within } from '@testing-library/react';
+import { delay } from 'msw';
+import { http } from 'msw/http';
+import { describe, expect, it, vi } from 'vitest';
+import { CLOCK, LAMP, NOTEBOOK, server, startFakeApi } from './fake-api.js';
+import { changeCartInOtherTab, getSavedCart, renderApp } from './render-app.jsx';
 
 const findLine = async (name) =>
   within((await screen.findByRole('heading', { name })).closest('li'));
@@ -105,6 +107,37 @@ describe('cart', () => {
     expect(getSavedCart()).toEqual([{ productId: LAMP, quantity: 3 }]);
   });
 
+  it('does not bring back an item that was removed a moment before', async () => {
+    const { user } = renderApp('/cart', {
+      cart: [
+        { productId: NOTEBOOK, quantity: 1 },
+        { productId: LAMP, quantity: 5 },
+      ],
+    });
+    const fixButton = await screen.findByRole('button', { name: /Change my cart/ });
+    // The new quote is slow, so the page still shows the one with the notebook.
+    server.use(http.post('/api/cart/quote', () => delay(50)));
+
+    await user.click(screen.getByRole('button', { name: 'Remove Notebook' }));
+    await user.click(fixButton);
+
+    expect(getSavedCart()).toEqual([{ productId: LAMP, quantity: 3 }]);
+  });
+
+  it('does not call items sold out when an unconfirmed order may hold them', async () => {
+    const api = startFakeApi();
+    api.product(LAMP).stock = 0;
+    renderApp('/cart', {
+      api,
+      cart: [{ productId: LAMP, quantity: 3 }],
+      orderKey: 'a-key-without-an-answer',
+    });
+
+    expect(await screen.findByRole('link', { name: 'Go to checkout' })).toBeVisible();
+    expect(screen.getByRole('alert')).toHaveTextContent('The store did not confirm your order');
+    expect(screen.queryByText('Sold out')).not.toBeInTheDocument();
+  });
+
   it('survives a reload', async () => {
     const { user, unmount, api } = renderApp('/');
     await user.click(await screen.findByRole('button', { name: 'Add to cart Notebook' }));
@@ -118,16 +151,38 @@ describe('cart', () => {
     renderApp('/cart');
     expect(screen.getByRole('heading', { name: 'Your cart is empty' })).toBeVisible();
 
-    localStorage.setItem('cart', JSON.stringify([{ productId: NOTEBOOK, quantity: 1 }]));
-    act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'cart' })));
+    changeCartInOtherTab([{ productId: NOTEBOOK, quantity: 1 }]);
 
     expect(await screen.findByRole('heading', { name: 'Notebook' })).toBeVisible();
   });
 
+  it('works without storage, and saves the cart as soon as it can', async () => {
+    const refuse = () => {
+      throw new DOMException('Storage is blocked', 'SecurityError');
+    };
+    vi.spyOn(Storage.prototype, 'getItem').mockImplementation(refuse);
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(refuse);
+    const { user } = renderApp('/');
+
+    await user.click(await screen.findByRole('button', { name: 'Add to cart Notebook' }));
+    await user.click(screen.getByRole('button', { name: 'Add to cart Lamp' }));
+    expect(screen.getByRole('link', { name: 'Cart 2' })).toBeVisible();
+
+    vi.restoreAllMocks();
+    await user.click(screen.getByRole('button', { name: /^Add .* Lamp$/ }));
+    expect(getSavedCart()).toEqual([
+      { productId: NOTEBOOK, quantity: 1 },
+      { productId: LAMP, quantity: 2 },
+    ]);
+  });
+
   it.each([
     ['broken JSON', '{oops'],
-    ['something that is not a list', '{"productId":1}'],
-    ['impossible items', '[{"productId":1,"quantity":-3},{"productId":"x","quantity":1},null]'],
+    ['something that is not a cart', '{"productId":1}'],
+    [
+      'impossible items',
+      '{"items":[{"productId":1,"quantity":-3},{"productId":"x","quantity":1},null]}',
+    ],
   ])('starts empty when the saved cart holds %s', (_, saved) => {
     localStorage.setItem('cart', saved);
     renderApp('/cart');

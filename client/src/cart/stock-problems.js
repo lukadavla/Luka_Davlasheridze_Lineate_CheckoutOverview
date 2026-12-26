@@ -12,9 +12,16 @@ export function describeProblem({ problem, stock }) {
   }
 }
 
-/** The closest cart that can be ordered: quantities cut to the stock, sold out items removed. */
-export function fitToStock(lines) {
-  return lines
-    .filter((line) => line.stock > 0)
-    .map(({ productId, quantity, stock }) => ({ productId, quantity: Math.min(quantity, stock) }));
+/**
+ * The closest cart that can be ordered: quantities cut to the stock, sold out items removed.
+ * It starts from the cart, because the lines of a quote can be older than the last change.
+ */
+export function fitToStock(items, lines) {
+  const stock = new Map(lines.map((line) => [line.productId, line.stock]));
+  return items
+    .map((item) => ({
+      ...item,
+      quantity: Math.min(item.quantity, stock.get(item.productId) ?? item.quantity),
+    }))
+    .filter((item) => item.quantity > 0);
 }

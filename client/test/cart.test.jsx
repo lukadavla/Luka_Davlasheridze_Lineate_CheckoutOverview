@@ -60,6 +60,15 @@ describe('cart', () => {
     expect(input).toHaveValue('4');
   });
 
+  it('keeps a sold out item at one or more, whatever is typed', async () => {
+    const { user } = renderApp('/cart', { cart: [{ productId: CLOCK, quantity: 2 }] });
+    const input = (await findLine('Clock')).getByRole('textbox');
+
+    await user.clear(input);
+    await user.type(input, '5{Enter}');
+    expect(getSavedCart()).toEqual([{ productId: CLOCK, quantity: 1 }]);
+  });
+
   it('removes items and says when the cart is empty', async () => {
     const { user } = renderApp('/cart', {
       cart: [

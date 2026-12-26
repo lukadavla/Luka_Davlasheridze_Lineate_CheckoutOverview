@@ -59,6 +59,7 @@ describe('POST /api/cart/quote', () => {
     ['a negative quantity', [{ productId: 1, quantity: -1 }]],
     ['a fractional quantity', [{ productId: 1, quantity: 1.5 }]],
     ['a quantity sent as text', [{ productId: 1, quantity: '1' }]],
+    ['a product id too large for the database', [{ productId: 2 ** 31, quantity: 1 }]],
     [
       'the same product twice',
       [

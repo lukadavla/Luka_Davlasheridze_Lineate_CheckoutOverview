@@ -116,6 +116,18 @@ describe('POST /api/orders', () => {
     ]);
   });
 
+  it('refuses text that the database cannot store', async () => {
+    const productId = await addProduct();
+    const items = [{ productId, quantity: 1 }];
+    const { body } = await sendOrder(newGuest(), {
+      customer: { ...customer, address: 'Main Street\0 1' },
+      items,
+      expectedTotalCents: await getTotal(items),
+    }).expect(400);
+
+    expect(body.error.details.map(({ field }) => field)).toEqual(['customer.address']);
+  });
+
   it('requires an idempotency key', async () => {
     const productId = await addProduct();
     const { body } = await newGuest()

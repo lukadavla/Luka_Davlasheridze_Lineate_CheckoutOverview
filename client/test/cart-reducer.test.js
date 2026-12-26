@@ -29,6 +29,16 @@ describe('cartReducer', () => {
     ]);
   });
 
+  it('keeps quantities between 1 and 999, the range the server accepts', () => {
+    const setTo = (quantity) =>
+      cartReducer(cart, { type: 'quantityChanged', productId: 2, quantity })[1].quantity;
+    expect(setTo(0)).toBe(1);
+    expect(setTo(5000)).toBe(999);
+
+    const full = [{ productId: 1, quantity: 999 }];
+    expect(cartReducer(full, { type: 'added', productId: 1 })).toEqual(full);
+  });
+
   it('removes a product', () => {
     expect(cartReducer(cart, { type: 'removed', productId: 1 })).toEqual([
       { productId: 2, quantity: 1 },

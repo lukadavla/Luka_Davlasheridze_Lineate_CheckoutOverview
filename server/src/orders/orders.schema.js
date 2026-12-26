@@ -3,7 +3,13 @@ import { itemsSchema } from '../cart/cart.schema.js';
 import { ORDER_STATUSES } from './order-status.js';
 
 const requiredText = (message, maxLength = 200) =>
-  z.string(message).trim().min(1, message).max(maxLength);
+  z
+    .string(message)
+    .trim()
+    .min(1, message)
+    .max(maxLength)
+    // The one character that Postgres refuses to store in text.
+    .refine((text) => !text.includes('\0'), 'This text has a character that cannot be saved.');
 
 export const placeOrderSchema = z.object({
   customer: z.object({

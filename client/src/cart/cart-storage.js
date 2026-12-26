@@ -1,12 +1,14 @@
+import { MAX_QUANTITY } from './cart-reducer.js';
+
 export const CART_KEY = 'cart';
 
 const isCartItem = (item) =>
   Number.isInteger(item?.productId) &&
   Number.isInteger(item.quantity) &&
   item.quantity >= 1 &&
-  item.quantity <= 999;
+  item.quantity <= MAX_QUANTITY;
 
-/** Reads the saved cart. Anything damaged or edited by hand is left out. */
+/** Reads the saved cart. Damaged entries are left out. */
 export function loadCart() {
   try {
     const saved = JSON.parse(localStorage.getItem(CART_KEY));

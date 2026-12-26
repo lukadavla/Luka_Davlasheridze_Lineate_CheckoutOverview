@@ -4,7 +4,7 @@ import { z } from 'zod';
 export const itemsSchema = z
   .array(
     z.object({
-      productId: z.int().positive(),
+      productId: z.int32().positive(),
       quantity: z.int().min(1).max(999),
     }),
   )

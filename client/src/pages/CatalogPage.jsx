@@ -13,7 +13,7 @@ export function CatalogPage() {
     <>
       <div className={styles.intro}>
         <h1>Good things for your desk</h1>
-        <p>Stock is live. If a card says 3 left, there are 3 left.</p>
+        <p>If a card says 3 left, there are 3 left. We check again when you order.</p>
       </div>
       <Loaded query={products} placeholder={<CatalogPlaceholder />}>
         {(data) => <Catalog products={data} />}

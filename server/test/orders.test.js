@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   addProduct,
   countOrders,
@@ -105,6 +105,18 @@ describe('POST /api/orders', () => {
     expect(await countOrders()).toBe(0);
     expect(await getStock(enough)).toBe(10);
     expect(await getStock(short)).toBe(1);
+  });
+
+  it('puts the stock back when saving the order fails', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    // The total does not fit into its column. That fails only after the stock was reduced.
+    const productId = await addProduct({ price_cents: 2_000_000_000, stock: 5 });
+
+    const { status } = await placeOrder(newGuest(), [{ productId, quantity: 2 }]);
+
+    expect(status).toBe(500);
+    expect(await countOrders()).toBe(0);
+    expect(await getStock(productId)).toBe(5);
   });
 
   it('refuses a product that does not exist', async () => {

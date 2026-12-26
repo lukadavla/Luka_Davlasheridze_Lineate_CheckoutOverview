@@ -37,14 +37,16 @@ describe('orders placed at the same moment', () => {
   it('never sells more than there is when buyers want different quantities', async () => {
     const productId = await addProduct({ stock: 10 });
     const orders = await Promise.all(
-      [1, 2, 3, 4, 1, 2, 3, 4].map(async (quantity) => {
+      [6, 7, 6, 7, 6, 7].map(async (quantity) => {
         const items = [{ productId, quantity }];
         return { items, expectedTotalCents: await getTotal(items) };
       }),
     );
 
-    await Promise.all(orders.map((order) => sendOrder(newGuest(), order)));
+    const responses = await Promise.all(orders.map((order) => sendOrder(newGuest(), order)));
 
+    // Whoever comes first leaves too few for all the others.
+    expect(countByStatus(responses)).toEqual({ 201: 1, 409: 5 });
     const { sold } = await db('order_items').sum({ sold: 'quantity' }).first();
     expect(Number(sold) + (await getStock(productId))).toBe(10);
   });

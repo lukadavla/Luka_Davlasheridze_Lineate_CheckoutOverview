@@ -76,15 +76,17 @@ function CartLines({ quote, isUpdating, onRemove }) {
               <p>{formatMoney(line.unitPriceCents)} each</p>
               {line.problem && <p className={styles.problem}>{describeProblem(line)}</p>}
             </div>
-            <QuantityStepper
-              name={line.name}
-              value={quantity}
-              max={line.stock}
-              onChange={(newQuantity) => cart.setQuantity(productId, newQuantity)}
-            />
-            <p className={styles.amount} aria-busy={isUpdating}>
-              {formatMoney(line.lineTotalCents)}
-            </p>
+            <div className={styles.quantity}>
+              <QuantityStepper
+                name={line.name}
+                value={quantity}
+                max={line.stock}
+                onChange={(newQuantity) => cart.setQuantity(productId, newQuantity)}
+              />
+              <p className={styles.amount} aria-busy={isUpdating}>
+                {formatMoney(line.lineTotalCents)}
+              </p>
+            </div>
             <button type="button" className={styles.remove} onClick={() => onRemove(productId)}>
               Remove <span className="visually-hidden">{line.name}</span>
             </button>

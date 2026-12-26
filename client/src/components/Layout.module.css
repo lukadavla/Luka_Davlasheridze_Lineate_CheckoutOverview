@@ -109,3 +109,14 @@
     font-size: 0.9375rem;
   }
 }
+
+/* Without the icon there is room for the cart count next to its label. */
+@media (max-width: 22rem) {
+  .brand img {
+    display: none;
+  }
+
+  .nav {
+    gap: 0.6rem;
+  }
+}

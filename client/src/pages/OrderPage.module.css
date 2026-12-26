@@ -23,6 +23,7 @@
 }
 
 .sheetFooter address {
+  overflow-wrap: anywhere;
   font-family: var(--font-typed);
   font-style: normal;
   line-height: 1.35;

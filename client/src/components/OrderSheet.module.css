@@ -2,7 +2,7 @@
   display: grid;
   gap: 1.25rem;
   align-content: start;
-  padding: 1.5rem;
+  padding: clamp(1rem, 5vw, 1.5rem);
   color: var(--ink);
 }
 
@@ -83,6 +83,7 @@
 }
 
 .table td {
+  overflow-wrap: anywhere;
   font-family: var(--font-typed);
 }
 
@@ -93,7 +94,7 @@
 }
 
 .table :is(thead, tbody) :is(th, td):first-child {
-  width: 2.75rem;
+  width: 2.25rem;
 }
 
 .table tr:last-child :is(th, td) {
@@ -109,4 +110,15 @@
   border-top: 4px double var(--ink);
   font-size: 1.25rem;
   font-weight: 700;
+}
+
+/* Leaves enough room for the longest word in a product name. */
+@media (max-width: 24rem) {
+  .table td {
+    font-size: 0.9375rem;
+  }
+
+  .table .total :is(th, td) {
+    font-size: 1.125rem;
+  }
 }

@@ -288,6 +288,25 @@ describe('an order that gets no answer', () => {
     expect(getSavedCart()).toEqual([{ productId: NOTEBOOK, quantity: 1 }]);
   });
 
+  it('leaves the cart as it is when it was cancelled in the meantime', async () => {
+    const { user, api } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
+    await fillForm(user);
+    api.losesNextAnswer = true;
+    await user.click(await findPlaceOrderButton('$21.33'));
+    await findNotice();
+
+    api.orders[0].status = 'cancelled';
+    await user.click(await findPlaceOrderButton('$21.33'));
+    await screen.findByRole('heading', { name: 'Order 1001' });
+
+    // Nothing was bought, so the items are still there and can be ordered.
+    await user.click(await screen.findByRole('link', { name: 'Cart 1' }));
+    await user.click(await screen.findByRole('link', { name: 'Go to checkout' }));
+    await user.click(await findPlaceOrderButton('$21.33'));
+    await screen.findByRole('heading', { name: 'Thank you, your order is in' });
+    expect(api.orders).toHaveLength(2);
+  });
+
   it('is not created twice when the next try has a mistake in it', async () => {
     const { user, api } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
     await fillForm(user);

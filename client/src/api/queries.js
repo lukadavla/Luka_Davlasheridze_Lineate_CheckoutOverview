@@ -56,7 +56,8 @@ export function usePlaceOrder() {
       api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } }),
     onSuccess: (order, { orderKey }) => {
       queryClient.setQueryData(['order', order.id], order);
-      cart.finishOrder(orderKey, order.items);
+      // A retry can bring back an order that was cancelled since. Then nothing was bought.
+      cart.finishOrder(orderKey, order.status === 'cancelled' ? [] : order.items);
     },
     onError: (error, { orderKey }) => {
       // A 409 means that the server found no order with this key and did not create one. Any other

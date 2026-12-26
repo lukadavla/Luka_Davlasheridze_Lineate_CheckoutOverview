@@ -164,6 +164,17 @@ describe('checkout', () => {
     expect(api.orderRequests).toHaveLength(1);
   });
 
+  it('keeps what was typed while the customer looks at the cart', async () => {
+    const { user } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
+    await fillForm(user);
+
+    await user.click(await screen.findByRole('link', { name: 'Change the cart' }));
+    await user.click(await screen.findByRole('link', { name: 'Go to checkout' }));
+
+    expect(screen.getByLabelText('Full name')).toHaveValue(customer.name);
+    expect(screen.getByLabelText('Country')).toHaveValue(customer.country);
+  });
+
   it('goes to the cart when there is nothing to check out', async () => {
     const { router } = renderApp('/checkout');
     expect(await screen.findByRole('heading', { name: 'Your cart is empty' })).toBeVisible();

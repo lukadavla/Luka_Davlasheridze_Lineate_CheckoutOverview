@@ -236,7 +236,7 @@ client/
 - **Row locks.** After the lock, the stock cannot change until the order is saved, so the code reads top to bottom without retries. The cost: orders for the same product run one after another.
 - **A cart reserves nothing.** Two people can have the last mug in their carts. The first to order gets it, the other sees that it is sold out and fixes the cart in one click. Reservations would need a time limit and a job that releases them.
 - **The cart lives in the browser** as product ids and quantities, without prices. It survives a reload and stays in sync between tabs. Moving it between devices would need accounts.
-- **Two kinds of state in the browser.** TanStack Query holds what comes from the server (products, totals, orders) and refreshes it after every order. The cart is the only state the browser owns, and a small reducer keeps it.
+- **Two kinds of state in the browser.** TanStack Query holds what comes from the server (products, totals, orders) and refreshes it after every order. The browser itself owns only the cart, in a small reducer, and what is typed into the address form.
 - **Guests have no login.** Each browser gets a random id in an httpOnly cookie, and orders belong to that id. The order of another guest answers 404, as if it did not exist.
 - **Money is whole cents.** In JavaScript `0.1 + 0.2` is not `0.3`, while integers add up exactly. Only the tax is rounded, to the nearest cent.
 - **Order items copy the product name and price.** A new price tomorrow leaves yesterday's orders as they were.

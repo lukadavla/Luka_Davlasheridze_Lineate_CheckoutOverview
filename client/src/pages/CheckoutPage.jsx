@@ -11,6 +11,9 @@ import { formatMoney } from '../utils/format.js';
 import { usePageTitle } from '../utils/use-page-title.js';
 import styles from './CheckoutPage.module.css';
 import { CUSTOMER_FIELDS, findMistakes, getServerMistakes } from './customer-fields.js';
+import { loadCustomer, saveCustomer } from './customer-storage.js';
+
+const readForm = (form) => Object.fromEntries(new FormData(form));
 
 export function CheckoutPage() {
   usePageTitle('Checkout');
@@ -18,6 +21,7 @@ export function CheckoutPage() {
   const quote = useQuote(cart.items);
   const placeOrder = usePlaceOrder();
   const navigate = useNavigate();
+  const [savedCustomer] = useState(loadCustomer);
   const [mistakes, setMistakes] = useState({});
   // Stays the same for every attempt on this page, so trying again cannot create a second order.
   const [idempotencyKey] = useState(createKey);
@@ -32,7 +36,7 @@ export function CheckoutPage() {
     if (!isReady) return;
 
     const form = event.currentTarget;
-    const customer = Object.fromEntries(new FormData(form));
+    const customer = readForm(form);
     const found = findMistakes(customer);
     showMistakes(form, found);
     if (Object.keys(found).length > 0) return;
@@ -63,7 +67,12 @@ export function CheckoutPage() {
   return (
     <>
       <h1 className={styles.heading}>Checkout</h1>
-      <form noValidate onSubmit={handleSubmit} className={styles.layout}>
+      <form
+        noValidate
+        onSubmit={handleSubmit}
+        onChange={(event) => saveCustomer(readForm(event.currentTarget))}
+        className={styles.layout}
+      >
         <fieldset className={styles.fields}>
           <legend>Where should it go?</legend>
           {CUSTOMER_FIELDS.map(({ name, label, type, autoComplete }) => (
@@ -73,6 +82,7 @@ export function CheckoutPage() {
               label={label}
               type={type}
               autoComplete={autoComplete}
+              defaultValue={savedCustomer[name]}
               mistake={mistakes[name]}
               onChange={() => setMistakes((current) => ({ ...current, [name]: undefined }))}
             />
@@ -101,7 +111,7 @@ export function CheckoutPage() {
   );
 }
 
-function Field({ name, label, type = 'text', autoComplete, mistake, onChange }) {
+function Field({ name, label, type = 'text', autoComplete, defaultValue, mistake, onChange }) {
   const id = useId();
   return (
     <div className={styles.field} data-name={name}>
@@ -110,6 +120,7 @@ function Field({ name, label, type = 'text', autoComplete, mistake, onChange }) 
         id={id}
         name={name}
         type={type}
+        defaultValue={defaultValue}
         autoComplete={autoComplete}
         maxLength={name === 'postalCode' ? 20 : 200}
         required

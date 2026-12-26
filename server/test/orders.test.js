@@ -47,6 +47,18 @@ describe('POST /api/orders', () => {
     expect(saved.body).toEqual(body);
   });
 
+  it('lists the items in the order they had in the cart', async () => {
+    const first = await addProduct({ name: 'Notebook' });
+    const second = await addProduct({ name: 'Pen' });
+
+    const { body } = await placeOrder(newGuest(), [
+      { productId: second, quantity: 1 },
+      { productId: first, quantity: 1 },
+    ]);
+
+    expect(body.items.map(({ name }) => name)).toEqual(['Pen', 'Notebook']);
+  });
+
   it('charges database prices, whatever prices the client sends', async () => {
     const productId = await addProduct({ price_cents: 5000 });
     const items = [{ productId, quantity: 1, unitPriceCents: 1 }];

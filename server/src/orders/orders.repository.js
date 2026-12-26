@@ -53,10 +53,7 @@ export async function findOrder(db, where) {
     ...rest,
     nextStatuses: getNextStatuses(order.status),
     customer: { name: customerName, email: customerEmail, address, city, postalCode, country },
-    items: await db('order_items')
-      .select(ITEM_COLUMNS)
-      .where({ order_id: order.id })
-      .orderBy('product_id'),
+    items: await db('order_items').select(ITEM_COLUMNS).where({ order_id: order.id }).orderBy('id'),
   };
 }
 

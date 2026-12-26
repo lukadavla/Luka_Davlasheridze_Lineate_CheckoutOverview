@@ -91,4 +91,24 @@ describe('orders placed at the same moment', () => {
     expect(countByStatus(responses)).toEqual({ 200: 1, 409: 4 });
     expect(await getStock(productId)).toBe(10);
   });
+
+  it('does not deadlock when orders with the same products are cancelled together', async () => {
+    const a = await addProduct({ stock: 50 });
+    const b = await addProduct({ stock: 50 });
+    const forward = [a, b].map((productId) => ({ productId, quantity: 1 }));
+    const guest = newGuest();
+    const placed = [];
+    for (let i = 0; i < 20; i++) {
+      placed.push(await placeOrder(guest, i % 2 ? forward : forward.toReversed()));
+    }
+
+    const responses = await Promise.all(
+      placed.map(({ body }) =>
+        guest.patch(`/api/orders/${body.id}/status`).send({ status: 'cancelled' }),
+      ),
+    );
+
+    expect(countByStatus(responses)).toEqual({ 200: 20 });
+    expect([await getStock(a), await getStock(b)]).toEqual([50, 50]);
+  });
 });

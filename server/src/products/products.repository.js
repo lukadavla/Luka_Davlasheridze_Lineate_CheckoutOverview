@@ -34,7 +34,9 @@ export function returnToStock(trx, items) {
 }
 
 async function changeStock(trx, items, expression) {
-  for (const { productId, quantity } of items) {
+  // Every update locks a row, so the rows are taken in id order here as well.
+  const inIdOrder = items.toSorted((a, b) => a.productId - b.productId);
+  for (const { productId, quantity } of inIdOrder) {
     await trx('products')
       .where({ id: productId })
       .update({ stock: trx.raw(expression, [quantity]), updated_at: trx.fn.now() });

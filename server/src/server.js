@@ -4,7 +4,7 @@ import { db } from './db.js';
 
 const server = createApp().listen(config.port, (error) => {
   if (error) throw error;
-  console.log(`API is running on http://localhost:${config.port}`);
+  console.log(`API is listening on port ${config.port}`);
 });
 
 // Finish open requests before exiting, so no order is cut off halfway.

@@ -19,5 +19,15 @@ services:
       timeout: 3s
       retries: 30
 
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://checkout:checkout@db:5432/checkout
+    ports:
+      - '8080:3000'
+    depends_on:
+      db:
+        condition: service_healthy
+
 volumes:
   db-data:

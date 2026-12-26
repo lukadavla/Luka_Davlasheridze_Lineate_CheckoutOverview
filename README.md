@@ -98,8 +98,8 @@ The browser sends product ids, quantities, the address, the total it showed and 
 
 The server then does five things in one transaction:
 
-1. **Locks the products** with `SELECT ... FOR UPDATE`. Another order for the same product waits here until this one is done. Rows are always locked in id order, so two carts with the same products cannot block each other forever.
-2. **Looks for an order with the same key.** A double click, or a retry after a lost connection, gets the first order back instead of buying twice.
+1. **Looks for an order with the same key.** A double click, or a retry after a lost connection, gets the first order back instead of buying twice. Requests with the same key run one after the other, so this also works when they arrive together.
+2. **Locks the products** with `SELECT ... FOR UPDATE`. Another order for the same product waits here until this one is done. Rows are always locked in id order, so two carts with the same products cannot block each other forever.
 3. **Prices the cart from the database and checks the stock.** The cart page uses the same function, so the two always agree.
 4. **Compares the result with the total the customer saw.** If a price changed in between, the order is refused and the page shows the new total.
 5. **Reduces the stock and saves the order with its items.** If anything fails, nothing is saved.

@@ -79,6 +79,21 @@ describe('orders placed at the same moment', () => {
     expect(await getStock(productId)).toBe(0);
   });
 
+  it('creates one order when the same key arrives with two different carts at once', async () => {
+    const guest = newGuest();
+    await guest.get('/api/products');
+    const key = randomUUID();
+    const orders = await times(2, async () => {
+      const items = [{ productId: await addProduct({ stock: 1 }), quantity: 1 }];
+      return { key, items, expectedTotalCents: await getTotal(items) };
+    });
+
+    const responses = await Promise.all(orders.map((order) => sendOrder(guest, order)));
+
+    expect(countByStatus(responses)).toEqual({ 200: 1, 201: 1 });
+    expect(await countOrders()).toBe(1);
+  });
+
   it('returns stock once when an order is cancelled several times at once', async () => {
     const productId = await addProduct({ stock: 10 });
     const guest = newGuest();

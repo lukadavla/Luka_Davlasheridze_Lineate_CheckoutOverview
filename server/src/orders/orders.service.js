@@ -7,7 +7,13 @@ import {
   takeFromStock,
 } from '../products/products.repository.js';
 import { canChangeStatus } from './order-status.js';
-import { findOrder, insertOrder, lockOrder, updateStatus } from './orders.repository.js';
+import {
+  findOrder,
+  insertOrder,
+  lockIdempotencyKey,
+  lockOrder,
+  updateStatus,
+} from './orders.repository.js';
 
 /**
  * Places an order. Everything happens in one transaction: either the order is saved and the
@@ -17,19 +23,20 @@ import { findOrder, insertOrder, lockOrder, updateStatus } from './orders.reposi
  */
 export function placeOrder({ guestId, idempotencyKey, customer, items, expectedTotalCents }) {
   return db.transaction(async (trx) => {
-    // From here until commit, nobody else can sell these products.
-    const products = await findProductsForUpdate(
-      trx,
-      items.map((item) => item.productId),
-    );
-
-    // This check has to come after the lock. When a request is sent twice, the second one waits
-    // above until the first commits, and then finds the finished order here.
+    // When a request is sent twice, the second one waits here until the first has finished, and
+    // then finds its order.
+    await lockIdempotencyKey(trx, guestId, idempotencyKey);
     const existing = await findOrder(trx, {
       guest_id: guestId,
       idempotency_key: idempotencyKey,
     });
     if (existing) return { order: existing, created: false };
+
+    // From here until commit, nobody else can sell these products.
+    const products = await findProductsForUpdate(
+      trx,
+      items.map((item) => item.productId),
+    );
 
     const quote = buildQuote(items, products);
     if (!quote.canOrder) {

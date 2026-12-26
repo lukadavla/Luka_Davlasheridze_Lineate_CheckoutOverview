@@ -57,6 +57,16 @@ export async function findOrder(db, where) {
   };
 }
 
+/**
+ * Makes requests with the same key run one after the other. The order does not exist yet, so there
+ * is no row to lock. An advisory lock works on a number instead, here a hash of guest and key.
+ */
+export function lockIdempotencyKey(trx, guestId, idempotencyKey) {
+  return trx.raw('SELECT pg_advisory_xact_lock(hashtextextended(?, 0))', [
+    `${guestId} ${idempotencyKey}`,
+  ]);
+}
+
 /** Locks one order, so two status changes at the same time run one after the other. */
 export function lockOrder(trx, where) {
   return trx('orders').select('id').where(where).forUpdate();

@@ -1,0 +1,66 @@
+.heading {
+  margin-bottom: 2rem;
+}
+
+.empty {
+  display: grid;
+  gap: 1.25rem;
+  justify-items: start;
+}
+
+.list {
+  border-top: 1px solid var(--rule);
+}
+
+.order {
+  display: grid;
+  grid-template:
+    'number stamp' auto
+    'date total' auto
+    'count count' auto / 1fr auto;
+  align-items: center;
+  gap: 0.25rem 1rem;
+  padding: 1rem 0.75rem;
+  border-bottom: 1px solid var(--rule);
+  color: var(--text);
+  text-decoration: none;
+}
+
+.order:hover {
+  background: var(--blue-tint);
+}
+
+.number {
+  grid-area: number;
+  color: var(--ink);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+.date {
+  grid-area: date;
+  color: var(--text-soft);
+}
+
+.count {
+  grid-area: count;
+}
+
+.total {
+  grid-area: total;
+  font-family: var(--font-typed);
+  font-weight: 700;
+  text-align: right;
+}
+
+.stamp {
+  grid-area: stamp;
+  justify-self: end;
+}
+
+@media (min-width: 48rem) {
+  .order {
+    grid-template: 'number date count total stamp' auto / 6rem 1fr 5rem 6rem 7rem;
+  }
+}

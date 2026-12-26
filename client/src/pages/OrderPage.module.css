@@ -1,0 +1,119 @@
+.intro {
+  display: grid;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.intro p {
+  color: var(--text-soft);
+}
+
+.layout {
+  display: grid;
+  gap: 2.5rem;
+}
+
+.sheetFooter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 5rem;
+}
+
+.sheetFooter address {
+  font-family: var(--font-typed);
+  font-style: normal;
+  line-height: 1.35;
+}
+
+.status {
+  display: grid;
+  gap: 2rem;
+  align-content: start;
+  justify-items: start;
+}
+
+.status h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.steps {
+  margin-bottom: 1.5rem;
+}
+
+.steps li {
+  position: relative;
+  padding: 0 0 1.25rem 2rem;
+  color: var(--text-soft);
+}
+
+.steps li:last-child {
+  padding-bottom: 0;
+}
+
+/* The line to the next step, then the box in front of it. */
+.steps li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 1.25rem;
+  bottom: 0;
+  left: calc(0.5625rem - var(--line) / 2);
+  border-left: var(--line) solid var(--ink);
+}
+
+.steps li::before {
+  content: '';
+  position: absolute;
+  top: 0.1875rem;
+  left: 0;
+  width: 1.125rem;
+  height: 1.125rem;
+  border: var(--line) solid var(--ink);
+  background: var(--white);
+}
+
+.steps .done {
+  color: var(--text);
+}
+
+.steps .done::before {
+  background:
+    linear-gradient(var(--ink), var(--ink)) center / 0.625rem 0.625rem no-repeat,
+    var(--white);
+}
+
+.steps [aria-current='step'] {
+  font-weight: 700;
+}
+
+.confirm {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.confirm p {
+  flex-basis: 100%;
+}
+
+.store {
+  padding: 1.25rem;
+  background: var(--blue-tint);
+}
+
+.store p {
+  max-width: 34ch;
+  margin-bottom: 1rem;
+}
+
+@media (min-width: 56rem) {
+  .layout {
+    grid-template-columns: minmax(0, 32rem) minmax(0, 1fr);
+    align-items: start;
+    gap: 4rem;
+  }
+}

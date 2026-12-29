@@ -1,0 +1,30 @@
+# Render Blueprint for the public demo: the store from the Dockerfile and its Postgres database.
+# It is a demo setup. There is no payment, and guests can mark their own orders paid.
+services:
+  - type: web
+    name: triplicate
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    # Deploys each commit on main once GitHub Actions has passed.
+    autoDeployTrigger: checksPass
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: triplicate-db
+          property: connectionString
+      - key: PORT
+        value: '3000'
+      - key: DEMO_STORE_CONTROLS
+        value: 'true'
+      # Render puts its own proxy in front of the app. See "Deploy to Render" in the README.
+      - key: TRUST_PROXY
+        value: '1'
+
+databases:
+  - name: triplicate-db
+    plan: free
+    postgresMajorVersion: '17'
+    # Only services inside Render can connect.
+    ipAllowList: []

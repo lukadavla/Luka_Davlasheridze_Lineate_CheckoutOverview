@@ -1,11 +1,14 @@
 import { z } from 'zod';
 
+/** The most of one product that one order can hold. */
+export const MAX_QUANTITY = 20;
+
 /** Only ids and quantities are read. Prices sent by a client are dropped here. */
 export const itemsSchema = z
   .array(
     z.object({
       productId: z.int32().positive(),
-      quantity: z.int().min(1).max(999),
+      quantity: z.int().min(1).max(MAX_QUANTITY),
     }),
   )
   .min(1, 'The cart is empty.')

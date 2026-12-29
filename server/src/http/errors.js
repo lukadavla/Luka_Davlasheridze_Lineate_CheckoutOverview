@@ -8,6 +8,8 @@ export class AppError extends Error {
   }
 }
 
+export const forbidden = (message) => new AppError(403, 'FORBIDDEN', message);
+
 export const notFound = (what) => new AppError(404, 'NOT_FOUND', `${what} not found.`);
 
 export const conflict = (code, message, details) => new AppError(409, code, message, details);

@@ -81,7 +81,13 @@ export function startFakeApi() {
       const body = await request.json();
       const key = request.headers.get('Idempotency-Key');
       api.orderRequests.push({ key, body });
-      if (ordersByKey.has(key)) return HttpResponse.json(present(ordersByKey.get(key)));
+      if (ordersByKey.has(key)) {
+        const saved = ordersByKey.get(key);
+        const asked = JSON.stringify([body.customer, body.items]);
+        if (asked !== saved.asked)
+          return refuse(422, 'IDEMPOTENCY_KEY_REUSED', { orderId: saved.id });
+        return HttpResponse.json(present(saved));
+      }
 
       const quote = getQuote(body.items);
       if (!quote.canOrder) return refuse(409, 'ITEMS_UNAVAILABLE', []);
@@ -97,6 +103,7 @@ export function startFakeApi() {
         status: 'pending',
         createdAt: '2026-12-26T10:00:00.000Z',
         customer: body.customer,
+        asked: JSON.stringify([body.customer, body.items]),
         items: lines,
         itemCount: lines.reduce((sum, line) => sum + line.quantity, 0),
       };

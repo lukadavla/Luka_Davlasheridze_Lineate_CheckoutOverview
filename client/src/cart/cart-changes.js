@@ -1,4 +1,4 @@
-export const MAX_QUANTITY = 999;
+export const MAX_QUANTITY = 20;
 
 /**
  * The cart is { items, orderKey }.
@@ -13,8 +13,8 @@ export const MAX_QUANTITY = 999;
  */
 export const EMPTY_CART = { items: [], orderKey: null };
 
-/** An emptied cart has nothing to try again, so the key goes with the last item. */
-const withItems = (cart, items) => (items.length > 0 ? { ...cart, items } : EMPTY_CART);
+/** The key stays, even with the last item gone: the order it belongs to may exist. */
+const withItems = (cart, items) => ({ ...cart, items });
 
 export function addItem(cart, productId) {
   const item = cart.items.find((candidate) => candidate.productId === productId);
@@ -22,7 +22,7 @@ export function addItem(cart, productId) {
   return withItems(cart, [...cart.items, { productId, quantity: 1 }]);
 }
 
-/** The server accepts only 1 to 999, so the cart never holds anything else. */
+/** The server accepts only 1 to 20, so the cart never holds anything else. */
 export function setQuantity(cart, productId, wanted) {
   const quantity = Math.min(Math.max(wanted, 1), MAX_QUANTITY);
   return withItems(

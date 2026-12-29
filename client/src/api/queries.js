@@ -59,6 +59,20 @@ const PLACE_ORDER = ['place-order'];
 export const useIsPlacingOrder = () => useIsMutating({ mutationKey: PLACE_ORDER }) > 0;
 
 /**
+ * Sends an order. If an earlier try with this key already made one with other details, that order is
+ * the answer, marked so that the page can say so.
+ */
+async function sendOrder({ orderKey, order }) {
+  try {
+    return await api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } });
+  } catch (error) {
+    if (error.code !== 'IDEMPOTENCY_KEY_REUSED') throw error;
+    const earlier = await api.get(`/orders/${error.details.orderId}`);
+    return { ...earlier, isEarlierOrder: true };
+  }
+}
+
+/**
  * Everything here also runs when the customer has left the checkout page before the answer comes.
  * showOrder opens the page of the finished order.
  */
@@ -67,8 +81,7 @@ export function usePlaceOrder(showOrder) {
   const cart = useCart();
   return useMutation({
     mutationKey: PLACE_ORDER,
-    mutationFn: ({ orderKey, order }) =>
-      api.post('/orders', order, { headers: { 'Idempotency-Key': orderKey } }),
+    mutationFn: sendOrder,
     onSuccess: async (order, { orderKey }) => {
       queryClient.setQueryData(['order', order.id], order);
       // The order has to be on screen before the cart changes. The checkout page would react to an

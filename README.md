@@ -119,9 +119,11 @@ stateDiagram-v2
     paid --> cancelled
 ```
 
+Guests can only cancel. Other changes need the staff token (`STAFF_TOKEN`), or `DEMO_STORE_CONTROLS=true`, which the Docker setup and development use. An order that stays unpaid for 30 minutes is cancelled.
+
 Cancelling puts the items back in stock, and only once, even if the request arrives five times. An order that has shipped can no longer be cancelled.
 
-The store has no logins, so the order page has a "Store side" box that stands in for the staff's screen. Use it to mark an order as paid, shipped and delivered.
+The store has no logins, so in the demo the order page has a "Store side" box that stands in for the staff's screen. Use it to mark an order as paid, shipped and delivered.
 
 ## API
 
@@ -167,8 +169,11 @@ Every error has the same shape. This one is for 5 lamps when 3 are left:
 | Status | Codes                                                       |
 | ------ | ----------------------------------------------------------- |
 | 400    | `VALIDATION_ERROR` (lists every wrong field), `BAD_REQUEST` |
+| 403    | `FORBIDDEN`                                                 |
 | 404    | `NOT_FOUND`                                                 |
 | 409    | `ITEMS_UNAVAILABLE`, `TOTAL_CHANGED`, `STATUS_NOT_ALLOWED`  |
+| 422    | `IDEMPOTENCY_KEY_REUSED`                                    |
+| 429    | `TOO_MANY_REQUESTS`                                         |
 | 500    | `INTERNAL_ERROR`                                            |
 
 ## Database
@@ -251,6 +256,7 @@ client/
 
 - Shipping costs $5.99 and is free from $75. Tax is 8%. All three are constants at the top of [`totals.js`](server/src/cart/totals.js).
 - There is no payment. "Mark as paid" stands in for the answer of a payment provider.
-- A pending order holds its stock until someone cancels it. A real store would cancel unpaid orders after some time.
-- A repeated key always returns the first order, even if the customer corrected the address in between. They see the address on the order and can cancel it.
+- A pending order holds its stock for 30 minutes, then it is cancelled.
+- One order takes at most 20 of a product, and one address can send 20 order requests in 10 minutes. The limit is counted in memory, per server.
+- A repeated key with the same cart and address returns the first order. With other details it is refused, and the storefront shows the first order and says so.
 - The catalog loads in one request, which is right for 12 products. Thousands would need pages and search.

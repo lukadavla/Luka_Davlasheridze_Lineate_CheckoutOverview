@@ -57,6 +57,20 @@ Open http://localhost:5173. The API restarts and the page updates when you chang
 | `npm run db:setup`                | Runs the migrations and adds the products. Safe to run again  |
 | `npm run db:reset`                | Drops all tables, creates them again and adds the products    |
 
+## Deploy to Render
+
+[`render.yaml`](render.yaml) sets up a public demo: the store and a Postgres 17 database, both on free plans.
+
+1. Open [the Blueprint page](https://dashboard.render.com/blueprint/new?repo=https%3A%2F%2Fgithub.com%2Flukadavla%2FLuka_Davlasheridze_Lineate_CheckoutOverview), sign in and give Render access to the repository.
+2. Check the two resources and their cost, then apply.
+3. When the deploy is live, open the service address and place an order.
+
+Free services sleep when idle, so the first visit after a pause is slow. Free databases expire, so check the date in the Render dashboard.
+
+`TRUST_PROXY` is the number of proxies Render puts in front of the app. It starts at 1. If visitors hit the order limit together, raise it, and never above the real number, because a visitor could then fake their address.
+
+For a real store, remove `DEMO_STORE_CONTROLS`, set `STAFF_TOKEN` and add a payment step.
+
 ## Tests
 
 ```bash

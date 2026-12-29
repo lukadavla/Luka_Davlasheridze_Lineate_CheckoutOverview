@@ -314,8 +314,30 @@ describe('an order that gets no answer', () => {
     // The first order is what comes back. The second notebook is not in it, so it stays in the cart.
     await screen.findByRole('heading', { name: 'Thank you, your order is in' });
     expect(screen.getByRole('row', { name: '1 Notebook $18.00' })).toBeVisible();
+    expect(screen.getByText(/went through on your first try/)).toBeVisible();
     expect(api.orders).toHaveLength(1);
     expect(getSavedCart()).toEqual([{ productId: NOTEBOOK, quantity: 1 }]);
+  });
+
+  it('is not created twice when the cart is emptied and filled again', async () => {
+    const { user, api } = renderApp('/checkout', { cart: [{ productId: NOTEBOOK, quantity: 1 }] });
+    await fillForm(user);
+    api.losesNextAnswer = true;
+    await user.click(await findPlaceOrderButton('$21.33'));
+    await findNotice();
+
+    await user.click(screen.getByRole('link', { name: 'Change the cart' }));
+    await user.click(await screen.findByRole('button', { name: 'Remove Notebook' }));
+    expect(await screen.findByText(/did not confirm your last order/)).toBeVisible();
+
+    await user.click(screen.getByRole('link', { name: 'Shop' }));
+    await user.click(await screen.findByRole('button', { name: 'Add to cart Notebook' }));
+    await user.click(screen.getByRole('link', { name: /^Cart/ }));
+    await user.click(await screen.findByRole('link', { name: 'Go to checkout' }));
+    await user.click(await findPlaceOrderButton('$21.33'));
+
+    await screen.findByRole('heading', { name: 'Thank you, your order is in' });
+    expect(api.orders).toHaveLength(1);
   });
 
   it('leaves the cart as it is when it was cancelled in the meantime', async () => {

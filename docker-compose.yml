@@ -23,6 +23,8 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://checkout:checkout@db:5432/checkout
+      # This setup is a demo: guests can mark their own orders paid. Remove it for a real store.
+      DEMO_STORE_CONTROLS: 'true'
     ports:
       - '8080:3000'
     depends_on:

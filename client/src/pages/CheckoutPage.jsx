@@ -24,7 +24,7 @@ export function CheckoutPage() {
     navigate(`/orders/${order.id}`, {
       replace: true,
       flushSync: true,
-      state: { justPlaced: true },
+      state: { justPlaced: true, isEarlierOrder: order.isEarlierOrder },
     }),
   );
   const isPlacing = useIsPlacingOrder();

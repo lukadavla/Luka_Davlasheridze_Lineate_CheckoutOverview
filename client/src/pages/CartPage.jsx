@@ -1,9 +1,11 @@
 import { useRef } from 'react';
 import { Link } from 'react-router';
 import { useQuote } from '../api/queries.js';
+import { MAX_QUANTITY } from '../cart/cart-changes.js';
 import { useCart } from '../cart/cart-context.js';
 import { describeProblem } from '../cart/stock-problems.js';
 import { Loaded } from '../components/Loaded.jsx';
+import { Notice } from '../components/Notice.jsx';
 import { OrderSheet, OrderTable } from '../components/OrderSheet.jsx';
 import { QuantityStepper } from '../components/QuantityStepper.jsx';
 import { StockNotice } from '../components/StockNotice.jsx';
@@ -32,9 +34,19 @@ export function CartPage() {
       </h1>
 
       {isEmpty ? (
-        <Link to="/" className="button">
-          Go to the shop
-        </Link>
+        <>
+          {cart.orderKey && (
+            <Notice>
+              <p>
+                The store did not confirm your last order. Check{' '}
+                <Link to="/orders">your orders</Link> to see if it went through.
+              </p>
+            </Notice>
+          )}
+          <Link to="/" className="button">
+            Go to the shop
+          </Link>
+        </>
       ) : (
         <Loaded query={quote} placeholder={<p role="status">Loading your cart</p>}>
           {(data) => (
@@ -80,7 +92,7 @@ function CartLines({ quote, isUpdating, onRemove }) {
               <QuantityStepper
                 name={line.name}
                 value={quantity}
-                max={line.stock}
+                max={Math.min(line.stock, MAX_QUANTITY)}
                 onChange={(newQuantity) => cart.setQuantity(productId, newQuantity)}
               />
               <p className={styles.amount} aria-busy={isUpdating}>

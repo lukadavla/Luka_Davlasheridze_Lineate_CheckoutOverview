@@ -92,7 +92,7 @@ describe('orders placed at the same moment', () => {
 
     const responses = await Promise.all(orders.map((order) => sendOrder(guest, order)));
 
-    expect(countByStatus(responses)).toEqual({ 200: 1, 201: 1 });
+    expect(countByStatus(responses)).toEqual({ 201: 1, 422: 1 });
     expect(await countOrders()).toBe(1);
   });
 

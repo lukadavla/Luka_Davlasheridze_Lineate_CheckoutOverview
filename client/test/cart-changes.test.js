@@ -35,11 +35,11 @@ describe('setQuantity', () => {
     ]);
   });
 
-  it('stays between 1 and 999, the range the server accepts', () => {
+  it('stays between 1 and 20, the range the server accepts', () => {
     expect(setQuantity(cart, 2, 0).items[1].quantity).toBe(1);
-    expect(setQuantity(cart, 2, 5000).items[1].quantity).toBe(999);
+    expect(setQuantity(cart, 2, 5000).items[1].quantity).toBe(20);
 
-    const full = { items: [{ productId: 1, quantity: 999 }], orderKey: null };
+    const full = { items: [{ productId: 1, quantity: 20 }], orderKey: null };
     expect(addItem(full, 1)).toEqual(full);
   });
 });
@@ -49,10 +49,10 @@ describe('removeItem', () => {
     expect(removeItem(cart, 1).items).toEqual([{ productId: 2, quantity: 1 }]);
   });
 
-  it('keeps the key of an unconfirmed order until the cart is empty', () => {
+  it('keeps the key of an unconfirmed order, also when the cart is emptied', () => {
     const smaller = removeItem(sentCart, 1);
     expect(smaller.orderKey).toBe('key-1');
-    expect(removeItem(smaller, 2)).toEqual({ items: [], orderKey: null });
+    expect(removeItem(smaller, 2)).toEqual({ items: [], orderKey: 'key-1' });
   });
 });
 

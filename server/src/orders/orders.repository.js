@@ -72,11 +72,33 @@ export function lockOrder(trx, where) {
   return trx('orders').select('id').where(where).forUpdate();
 }
 
-export async function insertOrder(trx, { guestId, idempotencyKey, customer, quote }) {
+export async function findRequestHash(db, id) {
+  const { request_hash: requestHash } = await db('orders').where({ id }).first('request_hash');
+  return requestHash;
+}
+
+/** Locks a batch of unpaid orders past their time. Orders someone else is changing are skipped. */
+export function findExpiredOrders(trx, ttlMinutes) {
+  return trx('orders')
+    .where({ status: 'pending' })
+    .whereRaw('created_at < now() - make_interval(mins => ?)', [ttlMinutes])
+    .orderBy('created_at')
+    .limit(100)
+    .forUpdate()
+    .skipLocked()
+    .pluck('id');
+}
+
+export function findOrderItems(db, orderIds) {
+  return db('order_items').select(ITEM_COLUMNS).whereIn('order_id', orderIds);
+}
+
+export async function insertOrder(trx, { guestId, idempotencyKey, requestHash, customer, quote }) {
   const [{ id }] = await trx('orders')
     .insert({
       guest_id: guestId,
       idempotency_key: idempotencyKey,
+      request_hash: requestHash,
       customer_name: customer.name,
       customer_email: customer.email,
       address: customer.address,

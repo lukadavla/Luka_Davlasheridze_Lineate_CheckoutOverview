@@ -24,7 +24,8 @@ export function OrderPage() {
 }
 
 function Order({ order }) {
-  const justPlaced = useLocation().state?.justPlaced && order.status !== 'cancelled';
+  const { state } = useLocation();
+  const justPlaced = state?.justPlaced && order.status !== 'cancelled';
   const { customer } = order;
 
   return (
@@ -33,6 +34,14 @@ function Order({ order }) {
         <h1>{justPlaced ? 'Thank you, your order is in' : `Order ${order.number}`}</h1>
         <p>Placed on {formatDateTime(order.createdAt)}</p>
       </div>
+
+      {state?.isEarlierOrder && (
+        <Notice tone="problem">
+          <p>
+            This order went through on your first try. Changes you made after that are not on it.
+          </p>
+        </Notice>
+      )}
 
       <div className={styles.layout}>
         <OrderSheet number={order.number}>

@@ -1,3 +1,4 @@
+import { MAX_QUANTITY } from '../cart/cart-changes.js';
 import { useCart } from '../cart/cart-context.js';
 import { formatMoney } from '../utils/format.js';
 import styles from './ProductCard.module.css';
@@ -6,7 +7,7 @@ export function ProductCard({ product }) {
   const { id, name, description, imageUrl, priceCents, stock } = product;
   const cart = useCart();
   const inCart = cart.quantityOf(id);
-  const canAdd = inCart < stock;
+  const canAdd = inCart < Math.min(stock, MAX_QUANTITY);
 
   return (
     <li className={styles.card}>
@@ -42,6 +43,7 @@ function describeStock(stock) {
 function getButtonText(stock, inCart) {
   if (stock === 0) return 'Not available';
   if (inCart === 0) return 'Add to cart';
-  if (inCart < stock) return `Add another (${inCart} in cart)`;
+  if (inCart < Math.min(stock, MAX_QUANTITY)) return `Add another (${inCart} in cart)`;
+  if (inCart < stock) return `Limit of ${MAX_QUANTITY} in your cart`;
   return stock === 1 ? 'In your cart' : `All ${stock} in your cart`;
 }
